@@ -1,22 +1,7 @@
 import * as vscode from 'vscode';
-import * as fs from 'fs';
-import * as path from 'path';
 import { ChildProcess, spawn } from 'child_process';
-import { SearchContext, SeItem, SPLIT_BUTTON, excludedGlobs, openLocation } from '../types';
-
-/** Locate ripgrep: user setting -> copy bundled with the editor -> PATH. */
-function findRipgrep(): string {
-  const custom = vscode.workspace.getConfiguration('searchEverywhere').get<string>('ripgrepPath');
-  if (custom) return custom;
-  const exe = process.platform === 'win32' ? 'rg.exe' : 'rg';
-  for (const dir of ['node_modules', 'node_modules.asar.unpacked']) {
-    for (const pkg of ['@vscode/ripgrep', 'vscode-ripgrep']) {
-      const candidate = path.join(vscode.env.appRoot, dir, pkg, 'bin', exe);
-      if (fs.existsSync(candidate)) return candidate;
-    }
-  }
-  return exe;
-}
+import { SearchContext, SeItem, SPLIT_BUTTON, openLocation } from '../types';
+import { findRipgrep, scopeArgs } from '../fileList';
 
 /**
  * Text tab: literal, smart-case search across the workspace with ripgrep.
@@ -40,11 +25,7 @@ export class TextProvider implements vscode.Disposable {
 
     this.rg ??= findRipgrep();
     const args = ['--json', '--fixed-strings', '--smart-case', '--max-columns', '400', '--max-count', '20', '--max-filesize', '2M'];
-    if (ctx.includeNonProject) {
-      args.push('--no-ignore', '--hidden', '-g', '!.git');
-    } else {
-      for (const glob of excludedGlobs()) args.push('-g', `!${glob}`);
-    }
+    args.push(...scopeArgs(ctx.includeNonProject));
     args.push('--', ctx.query, ...folders.map((f) => f.uri.fsPath));
 
     return new Promise((resolve) => {

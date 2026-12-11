@@ -1,8 +1,8 @@
 {
   "name": "search-everywhere",
   "displayName": "Search Everywhere (PhpStorm-style)",
-  "description": "Double-Shift Search Everywhere with All / Classes / Files / Symbols / Actions / Text tabs, CamelHump matching and recent files \u2014 modelled on JetBrains IDEs.",
-  "version": "0.1.1",
+  "description": "PhpStorm-style double-Shift Search Everywhere with its own code index: All / Classes / Files / Symbols / Actions / Text tabs, CamelHump matching and recent files.",
+  "version": "0.2.0",
   "publisher": "olorunda",
   "license": "MIT",
   "engines": {
@@ -75,6 +75,11 @@
       {
         "command": "searchEverywhere.toggleNonProject",
         "title": "Include Non-Project Items",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.rebuildIndex",
+        "title": "Rebuild Index",
         "category": "Search Everywhere"
       }
     ],
@@ -166,6 +171,31 @@
           "type": "string",
           "default": "",
           "description": "Custom ripgrep binary. Empty = use the one bundled with the editor, then `rg` on PATH."
+        },
+        "searchEverywhere.index.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules",
+            "**/.git",
+            "**/*venv*",
+            "**/site-packages",
+            "**/__pycache__",
+            "**/.dart_tool",
+            "**/Pods",
+            "**/.gradle",
+            "**/target",
+            "**/dist",
+            "**/*.min.js"
+          ],
+          "description": "Globs never indexed for Classes/Symbols, even with non-project items on (on top of .gitignore, files.exclude and search.exclude)."
+        },
+        "searchEverywhere.useLanguageServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Also merge in results from installed language servers (Intelephense, tsserver, gopls, \u2026). The built-in index works without them."
         }
       }
     }
@@ -174,11 +204,13 @@
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
     "test": "npm run compile && node out/test/fuzzy.test.js",
-    "package": "vsce package"
+    "package": "vsce package",
+    "test:integration": "npm run compile && node out/test/runIntegration.js"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.90.0",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^3.0.0",
     "typescript": "^5.4.0"
   },

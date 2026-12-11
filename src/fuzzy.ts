@@ -150,3 +150,12 @@ export function scoreFile(pattern: string, rawQuery: string, basename: string, r
   const dir = score(pattern, relativePath);
   return dir === undefined ? undefined : dir - 5;
 }
+
+/** Split `Container::member` style queries. Whitespace and `*` are wildcards. */
+export function parseQualified(query: string, classes: boolean): { container?: string; member: string } {
+  const q = query.replace(/[\s*]+/g, '').replace(/^\$/, '');
+  const sep = classes ? /^(.*)[\\.]([^\\.]*)$/ : /^(.*?)(?:::|->|#|\.|\\)\$?([^.:#\\>-]*)$/;
+  const m = sep.exec(q);
+  if (m && m[1] && m[2]) return { container: m[1], member: m[2] };
+  return { member: q.replace(/[:.#\\>-]+$/, '') };
+}

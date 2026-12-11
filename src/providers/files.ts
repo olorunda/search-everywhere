@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { hasMatch, scoreFile } from '../fuzzy';
-import { SearchContext, SeItem, SPLIT_BUTTON, excludedGlobs, openLocation, relativeDir } from '../types';
+import { SearchContext, SeItem, SPLIT_BUTTON, openLocation, relativeDir } from '../types';
+import { listFiles } from '../fileList';
 
 interface FileEntry {
   uri: vscode.Uri;
@@ -12,8 +13,6 @@ interface FileEntry {
   relLower: string;
 }
 
-const MAX_FILES = 300_000;
-
 function toEntry(uri: vscode.Uri): FileEntry {
   const rel = vscode.workspace.asRelativePath(uri, (vscode.workspace.workspaceFolders?.length ?? 0) > 1);
   const base = path.posix.basename(uri.path);
@@ -21,8 +20,8 @@ function toEntry(uri: vscode.Uri): FileEntry {
 }
 
 /**
- * Two lazily-built indexes: "project" (honours files.exclude + search.exclude,
- * so vendor/ and node_modules/ are left out) and "all" (files.exclude only),
+ * Two lazily-built indexes: "project" (honours .gitignore, files.exclude and
+ * search.exclude, so vendor/ and node_modules/ are left out) and "all",
  * mirroring PhpStorm's "Include non-project items" checkbox.
  */
 class FileIndex {
@@ -52,12 +51,7 @@ class FileIndex {
   }
 
   private async build(): Promise<Map<string, FileEntry>> {
-    let exclude: string | undefined;
-    if (!this.includeNonProject) {
-      const globs = excludedGlobs();
-      exclude = globs.length ? `{${globs.join(',')}}` : undefined;
-    }
-    const uris = await vscode.workspace.findFiles('**/*', exclude, MAX_FILES);
+    const uris = await listFiles(this.includeNonProject);
     const map = new Map<string, FileEntry>();
     for (const uri of uris) map.set(uri.toString(), toEntry(uri));
     return map;

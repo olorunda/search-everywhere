@@ -5,6 +5,7 @@ import { FilesProvider, RecentFiles } from './providers/files';
 import { SymbolsProvider } from './providers/symbols';
 import { ActionsProvider, commandPaletteFallback } from './providers/actions';
 import { TextProvider } from './providers/text';
+import { SymbolIndex } from './indexer/symbolIndex';
 
 const CONTEXT_KEY = 'searchEverywhere.visible';
 const SEPARATOR = vscode.QuickPickItemKind.Separator;
@@ -22,13 +23,20 @@ export class SearchEverywhere implements vscode.Disposable {
   private readonly recent: RecentFiles;
   private readonly files: FilesProvider;
   private readonly symbols: SymbolsProvider;
+  readonly index: SymbolIndex;
   private readonly actions = new ActionsProvider();
   private readonly text = new TextProvider();
 
   constructor(context: vscode.ExtensionContext) {
     this.recent = new RecentFiles(context.workspaceState);
     this.files = new FilesProvider(this.recent);
-    this.symbols = new SymbolsProvider(this.files);
+    this.index = new SymbolIndex(context.storageUri);
+    this.symbols = new SymbolsProvider(this.index, this.files);
+    void this.index.start();
+    // Results stream in while the index is being built or updated.
+    this.index.onDidChange(() => {
+      if (this.qp && this.qp.value && ['all', 'classes', 'symbols'].includes(this.tab)) this.search();
+    });
   }
 
   /** Open on a tab. Pressing the shortcut again while open behaves like PhpStorm. */
@@ -157,7 +165,9 @@ export class SearchEverywhere implements vscode.Disposable {
         const ctx = this.context(cfg.get('maxResults', 100));
         const items = await this.searchTab(tab, ctx);
         if (!isCurrent()) return;
-        this.setItems(items.length ? items : [emptyItem(tab, ctx)]);
+        const indexing = (tab === 'classes' || tab === 'symbols') && ctx.pattern ? this.indexingItem() : undefined;
+        if (indexing) this.setItems([...items, indexing]);
+        else this.setItems(items.length ? items : [emptyItem(tab, ctx)]);
       }
     } finally {
       if (isCurrent()) qp.busy = false;
@@ -191,7 +201,7 @@ export class SearchEverywhere implements vscode.Disposable {
       return;
     }
 
-    const order: TabId[] = ['classes', 'files', 'symbols', 'actions'];
+    const order: TabId[] = ['classes', 'files', 'symbols', 'actions', 'text'];
     const results = new Map<TabId, SeItem[]>();
     const probe = { ...ctx, limit: ctx.limit + 1 }; // one extra to know if "… more" applies
 
@@ -205,6 +215,8 @@ export class SearchEverywhere implements vscode.Disposable {
         out.push(sep(label), ...items.slice(0, ctx.limit));
         if (items.length > ctx.limit) out.push(moreItem(id));
       }
+      const indexing = this.indexingItem();
+      if (indexing) out.push(indexing);
       if (out.length === 0 && results.size === order.length) {
         out.push(emptyItem('all', ctx));
       }
@@ -213,12 +225,18 @@ export class SearchEverywhere implements vscode.Disposable {
 
     await Promise.all(
       order.map(async (id) => {
+        if (id === 'text' && ctx.query.length < 3) return void results.set(id, []);
         let items = await this.searchTab(id, probe).catch(() => [] as SeItem[]);
         if (id === 'actions') items = items.filter((i) => !i.fallback);
         results.set(id, items);
         publish();
       }),
     );
+  }
+
+  private indexingItem(): SeItem | undefined {
+    if (!this.index.isIndexing) return undefined;
+    return { label: `$(sync~spin) ${this.index.progressText} — results may be incomplete`, alwaysShow: true };
   }
 
   private setItems(items: SeItem[]) {
@@ -264,6 +282,7 @@ export class SearchEverywhere implements vscode.Disposable {
     this.recent.dispose();
     this.actions.dispose();
     this.text.dispose();
+    this.index.dispose();
   }
 }
 

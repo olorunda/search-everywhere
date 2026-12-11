@@ -23,7 +23,13 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('searchEverywhere.previousTab', () => se.cycle(-1)),
     vscode.commands.registerCommand('searchEverywhere.openInSplit', () => se.openActiveInSplit()),
     vscode.commands.registerCommand('searchEverywhere.toggleNonProject', () => se.toggleNonProject()),
+    vscode.commands.registerCommand('searchEverywhere.rebuildIndex', () => {
+      se.index.rebuild(true);
+      vscode.window.setStatusBarMessage('Search Everywhere: rebuilding index…', 3000);
+    }),
   );
+  // Exposed for integration tests.
+  return { searchEverywhere: se };
 }
 
 export function deactivate() {}

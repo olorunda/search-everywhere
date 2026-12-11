@@ -1,6 +1,6 @@
 // Plain-node tests for the matcher (no editor needed): `npm test`.
 import * as assert from 'assert';
-import { normalizePattern, parseLineSuffix, score, scoreFile } from '../fuzzy';
+import { normalizePattern, parseLineSuffix, parseQualified, score, scoreFile } from '../fuzzy';
 
 function rank(query: string, targets: string[]): string[] {
   const p = normalizePattern(query);
@@ -42,6 +42,15 @@ assert.ok(scoreFile(q, 'geo', 'GeoCode.php', 'app/Console/GeoCode.php')! > score
 assert.deepStrictEqual(parseLineSuffix('Admin.php:42'), { query: 'Admin.php', line: 42, column: undefined });
 assert.deepStrictEqual(parseLineSuffix('Admin.php:42:7'), { query: 'Admin.php', line: 42, column: 7 });
 assert.deepStrictEqual(parseLineSuffix('Admin.php'), { query: 'Admin.php' });
+
+// Qualified symbol queries
+assert.deepStrictEqual(parseQualified('Admin::allowed', false), { container: 'Admin', member: 'allowed' });
+assert.deepStrictEqual(parseQualified('Admin->allowed', false), { container: 'Admin', member: 'allowed' });
+assert.deepStrictEqual(parseQualified('User.getReal', false), { container: 'User', member: 'getReal' });
+assert.deepStrictEqual(parseQualified('App\\Admin::check', false), { container: 'App\\Admin', member: 'check' });
+assert.deepStrictEqual(parseQualified('Services\\Facility', true), { container: 'Services', member: 'Facility' });
+assert.deepStrictEqual(parseQualified('$partner', false), { member: 'partner' });
+assert.deepStrictEqual(parseQualified('Admin::', false), { member: 'Admin' });
 
 // Speed: 100k file names in well under a frame budget per keystroke.
 const names = Array.from({ length: 100_000 }, (_, i) => `SomeLongishServiceName${i}Controller.php`);
