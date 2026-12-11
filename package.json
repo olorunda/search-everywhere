@@ -2,8 +2,8 @@
   "name": "search-everywhere",
   "displayName": "Search Everywhere (PhpStorm-style)",
   "description": "Double-Shift Search Everywhere with All / Classes / Files / Symbols / Actions / Text tabs, CamelHump matching and recent files \u2014 modelled on JetBrains IDEs.",
-  "version": "0.1.0",
-  "publisher": "local",
+  "version": "0.1.1",
+  "publisher": "olorunda",
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"

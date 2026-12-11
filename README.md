@@ -4,9 +4,9 @@ PhpStorm's **double-Shift Search Everywhere** for VS Code–based editors (VS Co
 
 ## Install
 
-1. Download `search-everywhere-x.y.z.vsix` from the [latest release](https://github.com/olorunda/search-everywhere/releases/latest).
-2. In your editor, go to **Extensions → … → Install from VSIX…** and choose the file. From a terminal, run `code --install-extension search-everywhere-x.y.z.vsix` instead.
-3. Optional but recommended: follow [Exact PhpStorm ordering](#exact-phpstorm-ordering-recommended) below.
+- **Antigravity, Cursor, VSCodium and other Open VSX editors:** search for **"Search Everywhere (PhpStorm-style)"** in the Extensions view, or open [open-vsx.org/extension/olorunda/search-everywhere](https://open-vsx.org/extension/olorunda/search-everywhere).
+- **VS Code, or any editor, by hand:** download the `.vsix` from the [latest release](https://github.com/olorunda/search-everywhere/releases/latest), then go to **Extensions → … → Install from VSIX…**.
+- Optional but recommended: follow [Exact PhpStorm ordering](#exact-phpstorm-ordering-recommended) below.
 
 ## Features
 
@@ -36,7 +36,7 @@ PhpStorm's **double-Shift Search Everywhere** for VS Code–based editors (VS Co
 Stable VS Code re-sorts QuickPick results by its own fuzzy score and hides the group separators once you type. This extension turns that off through the proposed `quickPickSortByLabel` API. To allow it, add the extension id to the editor's `argv.json` (**Command Palette → "Preferences: Configure Runtime Arguments"**):
 
 ```jsonc
-"enable-proposed-api": ["local.search-everywhere"]
+"enable-proposed-api": ["olorunda.search-everywhere"]
 ```
 
 Restart the editor. Without this, everything still works, but results are ordered by the editor's matcher.

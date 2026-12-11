@@ -5,7 +5,7 @@
       "name": "Run Extension",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}", "--enable-proposed-api=local.search-everywhere"],
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}", "--enable-proposed-api=olorunda.search-everywhere"],
       "outFiles": ["${workspaceFolder}/out/**/*.js"],
       "preLaunchTask": "npm: compile"
     }
