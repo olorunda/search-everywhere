@@ -1,0 +1,193 @@
+{
+  "name": "search-everywhere",
+  "displayName": "Search Everywhere (PhpStorm-style)",
+  "description": "Double-Shift Search Everywhere with All / Classes / Files / Symbols / Actions / Text tabs, CamelHump matching and recent files \u2014 modelled on JetBrains IDEs.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "search everywhere",
+    "phpstorm",
+    "jetbrains",
+    "double shift",
+    "goto"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "enabledApiProposals": [
+    "quickPickSortByLabel"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "searchEverywhere.open",
+        "title": "Search Everywhere",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openClasses",
+        "title": "Go to Class",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openFiles",
+        "title": "Go to File",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openSymbols",
+        "title": "Go to Symbol",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openActions",
+        "title": "Find Action",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openText",
+        "title": "Find in Files",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.nextTab",
+        "title": "Next Tab",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.previousTab",
+        "title": "Previous Tab",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openInSplit",
+        "title": "Open In Right Split",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.toggleNonProject",
+        "title": "Include Non-Project Items",
+        "category": "Search Everywhere"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "searchEverywhere.nextTab",
+          "when": "searchEverywhere.visible"
+        },
+        {
+          "command": "searchEverywhere.previousTab",
+          "when": "searchEverywhere.visible"
+        },
+        {
+          "command": "searchEverywhere.openInSplit",
+          "when": "searchEverywhere.visible"
+        },
+        {
+          "command": "searchEverywhere.toggleNonProject",
+          "when": "searchEverywhere.visible"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "searchEverywhere.open",
+        "key": "shift shift"
+      },
+      {
+        "command": "searchEverywhere.openClasses",
+        "key": "ctrl+n",
+        "mac": "cmd+o"
+      },
+      {
+        "command": "searchEverywhere.openFiles",
+        "key": "ctrl+shift+n",
+        "mac": "cmd+shift+o"
+      },
+      {
+        "command": "searchEverywhere.openSymbols",
+        "key": "ctrl+alt+shift+n",
+        "mac": "cmd+alt+o"
+      },
+      {
+        "command": "searchEverywhere.openActions",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a"
+      },
+      {
+        "command": "searchEverywhere.nextTab",
+        "key": "tab",
+        "when": "searchEverywhere.visible"
+      },
+      {
+        "command": "searchEverywhere.previousTab",
+        "key": "shift+tab",
+        "when": "searchEverywhere.visible"
+      },
+      {
+        "command": "searchEverywhere.openInSplit",
+        "key": "shift+enter",
+        "when": "searchEverywhere.visible"
+      },
+      {
+        "command": "searchEverywhere.toggleNonProject",
+        "key": "alt+n",
+        "when": "searchEverywhere.visible"
+      }
+    ],
+    "configuration": {
+      "title": "Search Everywhere",
+      "properties": {
+        "searchEverywhere.maxResultsPerGroup": {
+          "type": "number",
+          "default": 6,
+          "description": "Results shown per group in the All tab before '\u2026 more'."
+        },
+        "searchEverywhere.maxResults": {
+          "type": "number",
+          "default": 100,
+          "description": "Results shown in a single tab."
+        },
+        "searchEverywhere.textSearchMinLength": {
+          "type": "number",
+          "default": 2,
+          "description": "Minimum query length before the Text tab runs ripgrep."
+        },
+        "searchEverywhere.ripgrepPath": {
+          "type": "string",
+          "default": "",
+          "description": "Custom ripgrep binary. Empty = use the one bundled with the editor, then `rg` on PATH."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run compile && node out/test/fuzzy.test.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/olorunda/search-everywhere.git"
+  },
+  "bugs": {
+    "url": "https://github.com/olorunda/search-everywhere/issues"
+  },
+  "homepage": "https://github.com/olorunda/search-everywhere#readme"
+}

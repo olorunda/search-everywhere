@@ -1,0 +1,152 @@
+/**
+ * PhpStorm-style fuzzy matcher.
+ *
+ * - Case-insensitive subsequence matching ("fas" -> FacilityAuthorizeService)
+ * - CamelHump / word-start bonuses ("FAS", "facAuth", "fac_auth")
+ * - Spaces and `*` in the pattern are wildcards ("fac serv")
+ * - Consecutive runs score higher than scattered characters
+ *
+ * Scoring is a port of the fzy algorithm (O(n*m) DP), which is fast enough to
+ * rank ~100k file names per keystroke after a cheap subsequence pre-filter.
+ */
+
+const SCORE_MIN = -Infinity;
+const SCORE_GAP_LEADING = -0.005;
+const SCORE_GAP_TRAILING = -0.005;
+const SCORE_GAP_INNER = -0.01;
+const SCORE_MATCH_CONSECUTIVE = 1.0;
+const SCORE_MATCH_SLASH = 0.9;
+const SCORE_MATCH_WORD = 0.8;
+const SCORE_MATCH_CAPITAL = 0.7;
+const SCORE_MATCH_DOT = 0.6;
+
+const MAX_TARGET = 512;
+
+/**
+ * Normalise a user query into the pattern the matcher uses. Case is kept:
+ * matching is case-insensitive, but an uppercase letter the user typed is a
+ * CamelHump anchor ("FAS" prefers FileArchiveService over fastcgi).
+ */
+export function normalizePattern(query: string): string {
+  return query.replace(/[\s*]+/g, '');
+}
+
+const HUMP_BONUS = 0.5;
+
+function isUpper(c: string): boolean {
+  return c !== c.toLowerCase() && c === c.toUpperCase();
+}
+
+function isLowerOrDigit(c: string): boolean {
+  return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+}
+
+function charBonus(prev: string, cur: string): number {
+  if (prev === '/' || prev === '\\') return SCORE_MATCH_SLASH;
+  if (prev === '_' || prev === '-' || prev === ' ' || prev === ':' || prev === '$') return SCORE_MATCH_WORD;
+  if (prev === '.') return SCORE_MATCH_DOT;
+  if (isLowerOrDigit(prev) && isUpper(cur)) return SCORE_MATCH_CAPITAL;
+  return 0;
+}
+
+/** Cheap check: is `pattern` a subsequence of `targetLower` (case-insensitive)? */
+export function hasMatch(pattern: string, targetLower: string): boolean {
+  pattern = pattern.toLowerCase();
+  let j = 0;
+  for (let i = 0; i < pattern.length; i++) {
+    j = targetLower.indexOf(pattern[i], j);
+    if (j === -1) return false;
+    j++;
+  }
+  return true;
+}
+
+/**
+ * Score `target` against a normalised `pattern`. Returns `undefined` when it
+ * does not match. Higher is better. Exact and prefix matches get a boost so
+ * "Admin" ranks Admin.php above AdminController.php.
+ */
+export function score(original: string, target: string): number | undefined {
+  const pattern = original.toLowerCase();
+  const n = pattern.length;
+  if (n === 0) return 0;
+  if (target.length > MAX_TARGET) target = target.slice(target.length - MAX_TARGET);
+  const m = target.length;
+  if (n > m) return undefined;
+
+  const lower = target.toLowerCase();
+  if (!hasMatch(pattern, lower)) return undefined;
+
+  let raw: number;
+  if (n === m) {
+    raw = 1000; // exact (case-insensitive) match
+  } else {
+    const bonus = new Float64Array(m);
+    let prev = '/';
+    for (let j = 0; j < m; j++) {
+      bonus[j] = charBonus(prev, target[j]);
+      prev = target[j];
+    }
+
+    let D = new Float64Array(m);
+    let M = new Float64Array(m);
+    let prevD = new Float64Array(m);
+    let prevM = new Float64Array(m);
+
+    for (let i = 0; i < n; i++) {
+      let prevScore = SCORE_MIN;
+      const gap = i === n - 1 ? SCORE_GAP_TRAILING : SCORE_GAP_INNER;
+      const hump = isUpper(original[i]);
+      for (let j = 0; j < m; j++) {
+        if (pattern[i] === lower[j]) {
+          let s = SCORE_MIN;
+          if (i === 0) {
+            s = j * SCORE_GAP_LEADING + bonus[j];
+          } else if (j > 0) {
+            s = Math.max(prevM[j - 1] + bonus[j], prevD[j - 1] + SCORE_MATCH_CONSECUTIVE);
+          }
+          if (hump) s += bonus[j] > 0 ? HUMP_BONUS : -HUMP_BONUS;
+          D[j] = s;
+          M[j] = prevScore = Math.max(s, prevScore + gap);
+        } else {
+          D[j] = SCORE_MIN;
+          M[j] = prevScore = prevScore + gap;
+        }
+      }
+      [prevD, D] = [D, prevD];
+      [prevM, M] = [M, prevM];
+    }
+    raw = prevM[m - 1];
+    if (raw === SCORE_MIN) return undefined;
+  }
+
+  // Prefix boost, unless the user's capitals say they meant CamelHumps.
+  if (lower.startsWith(pattern) && (original === pattern || target.startsWith(original))) raw += 2;
+  return raw;
+}
+
+/** Split a query like `Admin.php:42:7` into the pattern and an optional position. */
+export function parseLineSuffix(query: string): { query: string; line?: number; column?: number } {
+  const m = /^(.*?)(?::(\d+))(?::(\d+))?\s*$/.exec(query);
+  if (!m || !m[1]) return { query };
+  return {
+    query: m[1],
+    line: Math.max(1, parseInt(m[2], 10)),
+    column: m[3] ? Math.max(1, parseInt(m[3], 10)) : undefined,
+  };
+}
+
+/**
+ * Score a file: the basename wins, falling back to the full relative path
+ * (always used when the query contains a `/`, e.g. `traits/admin`).
+ */
+export function scoreFile(pattern: string, rawQuery: string, basename: string, relativePath: string): number | undefined {
+  if (rawQuery.includes('/') || rawQuery.includes('\\')) {
+    const s = score(pattern.replace(/\\/g, '/'), relativePath);
+    return s === undefined ? undefined : s - 0.001 * relativePath.length;
+  }
+  const s = score(pattern, basename);
+  if (s !== undefined) return s - 0.0005 * relativePath.length;
+  const dir = score(pattern, relativePath);
+  return dir === undefined ? undefined : dir - 5;
+}
