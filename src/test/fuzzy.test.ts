@@ -47,10 +47,37 @@ assert.deepStrictEqual(parseLineSuffix('Admin.php'), { query: 'Admin.php' });
 assert.deepStrictEqual(parseQualified('Admin::allowed', false), { container: 'Admin', member: 'allowed' });
 assert.deepStrictEqual(parseQualified('Admin->allowed', false), { container: 'Admin', member: 'allowed' });
 assert.deepStrictEqual(parseQualified('User.getReal', false), { container: 'User', member: 'getReal' });
-assert.deepStrictEqual(parseQualified('App\\Admin::check', false), { container: 'App\\Admin', member: 'check' });
+assert.deepStrictEqual(parseQualified('App\\Admin::check', false), { container: 'Admin', member: 'check' });
 assert.deepStrictEqual(parseQualified('Services\\Facility', true), { container: 'Services', member: 'Facility' });
 assert.deepStrictEqual(parseQualified('$partner', false), { member: 'partner' });
 assert.deepStrictEqual(parseQualified('Admin::', false), { member: 'Admin' });
+
+// Special characters (regression: these used to return nothing)
+const matches = (q: string, target: string) => score(normalizePattern(q), target) !== undefined;
+assert.ok(matches('admin_controller', 'AdminController.php'));
+assert.ok(matches('facility-authorize', 'FacilityAuthorizeService'));
+assert.ok(matches('check_lily', 'checkLilypondAuthChecks'));
+assert.ok(matches('checkLily()', 'checkLilypondAuthChecks'));
+assert.ok(matches('$partnerPayment', 'partnerPaymentService'));
+assert.ok(matches('@Admin', 'Admin'));
+assert.ok(matches('user_id', 'user_id'));
+assert.ok(!matches('admin_xyz', 'AdminController.php'));
+// Names that really contain the punctuation still rank first.
+assert.ok(score('user_id', 'user_id')! > score('user_id', 'userId')!);
+assert.ok(score('_token', '_token')! > score('_token', 'tokenizer')!);
+assert.deepStrictEqual(parseQualified('checkLily()', false), { member: 'checkLily' });
+assert.deepStrictEqual(parseQualified('$this->check', false), { member: 'check' });
+assert.deepStrictEqual(parseQualified('self::check', false), { member: 'check' });
+assert.deepStrictEqual(parseQualified('static::create(', false), { member: 'create' });
+assert.deepStrictEqual(parseQualified('$user?->profile', false), { container: 'user', member: 'profile' });
+assert.deepStrictEqual(parseQualified('User::find(', false), { container: 'User', member: 'find' });
+assert.deepStrictEqual(parseQualified('Admin.php', true), { member: 'Admin' });
+assert.deepStrictEqual(parseQualified('Admin::check', true), { member: 'Admin' });
+assert.deepStrictEqual(parseQualified('new FacilityAuthorizeService(', true), { member: 'FacilityAuthorizeService' });
+assert.deepStrictEqual(parseQualified('@Admin', true), { member: 'Admin' });
+assert.deepStrictEqual(parseQualified('function checkLily', false), { member: 'checkLily' });
+assert.deepStrictEqual(parseQualified('public static function checkLily(', false), { member: 'checkLily' });
+assert.deepStrictEqual(parseQualified('class Admin {', true), { member: 'Admin' });
 
 // Speed: 100k file names in well under a frame budget per keystroke.
 const names = Array.from({ length: 100_000 }, (_, i) => `SomeLongishServiceName${i}Controller.php`);

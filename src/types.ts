@@ -31,6 +31,8 @@ export interface SeItem extends vscode.QuickPickItem {
 export interface SearchContext {
   /** Query with any `:line:col` suffix removed. */
   query: string;
+  /** What the user typed, untouched (Text search). */
+  raw: string;
   /** Lower-cased, wildcard-free pattern for the fuzzy matcher. */
   pattern: string;
   includeNonProject: boolean;

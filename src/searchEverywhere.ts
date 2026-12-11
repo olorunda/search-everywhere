@@ -144,9 +144,9 @@ export class SearchEverywhere implements vscode.Disposable {
   }
 
   private context(limit: number): SearchContext {
-    const parsed = parseLineSuffix(this.qp?.value ?? '');
-    const query = parsed.query.trim();
-    return { query, pattern: normalizePattern(query), includeNonProject: this.includeNonProject, limit };
+    const raw = (this.qp?.value ?? '').trim();
+    const query = parseLineSuffix(raw).query.trim();
+    return { query, raw, pattern: normalizePattern(query), includeNonProject: this.includeNonProject, limit };
   }
 
   private async search() {
@@ -225,7 +225,7 @@ export class SearchEverywhere implements vscode.Disposable {
 
     await Promise.all(
       order.map(async (id) => {
-        if (id === 'text' && ctx.query.length < 3) return void results.set(id, []);
+        if (id === 'text' && ctx.raw.length < 3) return void results.set(id, []);
         let items = await this.searchTab(id, probe).catch(() => [] as SeItem[]);
         if (id === 'actions') items = items.filter((i) => !i.fallback);
         results.set(id, items);

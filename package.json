@@ -2,7 +2,7 @@
   "name": "search-everywhere",
   "displayName": "Search Everywhere (PhpStorm-style)",
   "description": "PhpStorm-style double-Shift Search Everywhere with its own code index: All / Classes / Files / Symbols / Actions / Text tabs, CamelHump matching and recent files.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "olorunda",
   "license": "MIT",
   "engines": {

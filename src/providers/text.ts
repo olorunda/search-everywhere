@@ -21,12 +21,12 @@ export class TextProvider implements vscode.Disposable {
     this.cancel();
     const minLen = vscode.workspace.getConfiguration('searchEverywhere').get<number>('textSearchMinLength', 2);
     const folders = vscode.workspace.workspaceFolders?.filter((f) => f.uri.scheme === 'file') ?? [];
-    if (ctx.query.trim().length < minLen || folders.length === 0) return Promise.resolve([]);
+    if (ctx.raw.length < minLen || folders.length === 0) return Promise.resolve([]);
 
     this.rg ??= findRipgrep();
     const args = ['--json', '--fixed-strings', '--smart-case', '--max-columns', '400', '--max-count', '20', '--max-filesize', '2M'];
     args.push(...scopeArgs(ctx.includeNonProject));
-    args.push('--', ctx.query, ...folders.map((f) => f.uri.fsPath));
+    args.push('--', ctx.raw, ...folders.map((f) => f.uri.fsPath));
 
     return new Promise((resolve) => {
       const items: SeItem[] = [];
@@ -104,6 +104,6 @@ function parseMatch(json: string): SeItem | undefined {
     alwaysShow: true,
     buttons: [SPLIT_BUTTON],
     uri,
-    run: (opts) => openLocation(uri, { ...opts, line, column }),
+    run: (opts) => openLocation(uri, { split: opts.split, line, column }),
   };
 }

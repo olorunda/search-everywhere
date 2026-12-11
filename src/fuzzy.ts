@@ -41,6 +41,10 @@ function isLowerOrDigit(c: string): boolean {
   return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
 }
 
+function isLetterOrDigit(c: string): boolean {
+  return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || (c > '\x7f' && c.toLowerCase() !== c.toUpperCase());
+}
+
 function charBonus(prev: string, cur: string): number {
   if (prev === '/' || prev === '\\') return SCORE_MATCH_SLASH;
   if (prev === '_' || prev === '-' || prev === ' ' || prev === ':' || prev === '$') return SCORE_MATCH_WORD;
@@ -49,12 +53,23 @@ function charBonus(prev: string, cur: string): number {
   return 0;
 }
 
-/** Cheap check: is `pattern` a subsequence of `targetLower` (case-insensitive)? */
+/** Letters and digits only: what is left of a query once punctuation is ignored. */
+export function stripPunctuation(pattern: string): string {
+  return pattern.replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/**
+ * Cheap pre-filter: could `pattern` match `targetLower` at all? Punctuation in
+ * the pattern is skipped because `score` may ignore it (see below), so this
+ * never rejects something `score` would accept.
+ */
 export function hasMatch(pattern: string, targetLower: string): boolean {
   pattern = pattern.toLowerCase();
   let j = 0;
   for (let i = 0; i < pattern.length; i++) {
-    j = targetLower.indexOf(pattern[i], j);
+    const c = pattern[i];
+    if (!isLetterOrDigit(c)) continue;
+    j = targetLower.indexOf(c, j);
     if (j === -1) return false;
     j++;
   }
@@ -65,8 +80,22 @@ export function hasMatch(pattern: string, targetLower: string): boolean {
  * Score `target` against a normalised `pattern`. Returns `undefined` when it
  * does not match. Higher is better. Exact and prefix matches get a boost so
  * "Admin" ranks Admin.php above AdminController.php.
+ *
+ * Like PhpStorm, punctuation the user types is optional: `admin_controller`,
+ * `facility-authorize`, `checkLily()` and `$partner` still match
+ * AdminController, FacilityAuthorizeService, checkLilypondAuthChecks and
+ * partnerPayment, ranked slightly below names that contain the punctuation.
  */
 export function score(original: string, target: string): number | undefined {
+  const strict = scoreStrict(original, target);
+  if (strict !== undefined) return strict;
+  const loose = stripPunctuation(original);
+  if (!loose || loose === original) return undefined;
+  const s = scoreStrict(loose, target);
+  return s === undefined ? undefined : s - 1;
+}
+
+function scoreStrict(original: string, target: string): number | undefined {
   const pattern = original.toLowerCase();
   const n = pattern.length;
   if (n === 0) return 0;
@@ -75,7 +104,12 @@ export function score(original: string, target: string): number | undefined {
   if (n > m) return undefined;
 
   const lower = target.toLowerCase();
-  if (!hasMatch(pattern, lower)) return undefined;
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    k = lower.indexOf(pattern[i], k);
+    if (k === -1) return undefined;
+    k++;
+  }
 
   let raw: number;
   if (n === m) {
@@ -151,11 +185,40 @@ export function scoreFile(pattern: string, rawQuery: string, basename: string, r
   return dir === undefined ? undefined : dir - 5;
 }
 
-/** Split `Container::member` style queries. Whitespace and `*` are wildcards. */
+const SOURCE_EXTENSIONS = /^(php|phtml|js|jsx|ts|tsx|mjs|cjs|vue|svelte|go|py|dart|java|kt|kts|cs|rs|swift|rb|scala|groovy)$/i;
+const SELF_REFERENCES = /^(this|self|static|parent|super|cls)$/i;
+
+/**
+ * Split `Container::member` style queries for class/symbol search.
+ * Understands `Admin::check`, `Admin->check`, `$this->check`, `self::check`,
+ * `User.find(`, `Admin#check`, `App\Admin::check` and `Admin.php` (Classes).
+ * Whitespace, `*` and noise like `( ) $ @ ;` are ignored.
+ */
 export function parseQualified(query: string, classes: boolean): { container?: string; member: string } {
-  const q = query.replace(/[\s*]+/g, '').replace(/^\$/, '');
-  const sep = classes ? /^(.*)[\\.]([^\\.]*)$/ : /^(.*?)(?:::|->|#|\.|\\)\$?([^.:#\\>-]*)$/;
-  const m = sep.exec(q);
-  if (m && m[1] && m[2]) return { container: m[1], member: m[2] };
-  return { member: q.replace(/[:.#\\>-]+$/, '') };
+  let q = query
+    // Leading declaration keywords copied from code: `new Foo(`, `function bar`, `class Baz`.
+    .replace(/^\s*(?:(?:new|function|fn|func|def|class|interface|trait|enum|struct|extends|implements|use|public|private|protected|static|abstract|final|async|export|default)\s+)+/i, '')
+    .replace(/[\s*]+/g, '')
+    .replace(/->|\?->/g, '::')
+    .replace(/[()[\]{};,'"`@&!?=<>%$]+/g, '');
+
+  if (classes) {
+    // `Admin::check` in the Classes tab means the class Admin.
+    q = q.split('::')[0];
+    let parts = q.split(/[\\.]/).filter(Boolean);
+    // `Admin.php` means the class in Admin.php.
+    if (parts.length > 1 && SOURCE_EXTENSIONS.test(parts[parts.length - 1])) parts = parts.slice(0, -1);
+    if (parts.length === 0) return { member: '' };
+    const member = parts[parts.length - 1];
+    const container = parts.length > 1 ? parts[parts.length - 2] : undefined;
+    return container ? { container, member } : { member };
+  }
+
+  const m = /^(.*)(?:::|#|\.|\\)([^.:#\\]*)$/.exec(q);
+  if (m && m[2]) {
+    const container = m[1].split(/::|#|\.|\\/).filter(Boolean).pop();
+    if (!container || SELF_REFERENCES.test(container)) return { member: m[2] };
+    return { container, member: m[2] };
+  }
+  return { member: q.replace(/[:.#\\]+/g, '') };
 }

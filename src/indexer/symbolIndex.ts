@@ -346,6 +346,13 @@ export class SymbolIndex implements vscode.Disposable {
    */
   search(query: string, opts: { classes: boolean; includeNonProject: boolean; limit: number }): IndexHit[] {
     const q = parseQualified(query, opts.classes);
+    const hits = this.searchParsed(q, opts);
+    // `config.app` or `user.name` may not be qualified at all: fall back to one name.
+    if (hits.length === 0 && q.container) return this.searchParsed({ member: q.container + q.member }, opts);
+    return hits;
+  }
+
+  private searchParsed(q: { container?: string; member: string }, opts: { classes: boolean; includeNonProject: boolean; limit: number }): IndexHit[] {
     if (!q.member) return [];
     const memberLower = q.member.toLowerCase();
     const hits: IndexHit[] = [];
