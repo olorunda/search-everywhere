@@ -16,8 +16,8 @@ PhpStorm's **double-Shift Search Everywhere** for VS Code–based editors (VS Co
 | Tabs: All · Classes · Files · Symbols · Actions · Text | ✅ shown in the title bar; **Tab / Shift+Tab** switches |
 | Code index (Go to Class / Symbol without a language server) | ✅ built-in, incremental, cached |
 | Recent files on empty query | ✅ per-workspace MRU list |
-| CamelHumps (`FAS` → `FacilityAuthorizeService`), `fac serv` wildcards | ✅ fzy-based scorer with hump/word-start bonuses |
-| Path queries (`traits/admin`) and `Admin.php:42:7` | ✅ |
+| CamelHumps (`UPC` → `UserProfileController`), `user prof` wildcards | ✅ fzy-based scorer with hump/word-start bonuses |
+| Path queries (`models/user`) and `User.php:42:7` | ✅ |
 | "Include non-project items" checkbox | ✅ button, **Alt+N**, or **Shift Shift** again |
 | Open In Right Split | ✅ **Shift+Enter** or the row's split button |
 | All tab groups with "… more" | ✅ |
@@ -32,7 +32,7 @@ PhpStorm's **double-Shift Search Everywhere** for VS Code–based editors (VS Co
 - **Speed:** about 1,800 files of a Laravel app index in about 0.5 s. Searches take a few milliseconds.
 - **Freshness:** the index is cached per workspace and only changed files are re-parsed. A file watcher keeps it up to date as you edit.
 - **Non-project code:** `vendor/` (and other non-project code) is indexed the first time you turn on *Include non-project items*. It takes about 2 s for a Laravel `vendor/`, and then `Model` finds `Illuminate\Database\Eloquent\Model`.
-- **Qualified queries:** `Admin::allowed`, `User.getReal`, `Admin->check` and `Eloquent\Model` all work.
+- **Qualified queries:** `User::find`, `Cart.addItem`, `Order->total` and `Eloquent\Model` all work.
 - **Language servers:** if one (Intelephense, tsserver, gopls, …) answers within 350 ms, its results are merged in.
 - **Rebuilding:** run **Search Everywhere: Rebuild Index** from the Command Palette to rebuild from scratch.
 
