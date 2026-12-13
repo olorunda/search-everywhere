@@ -1,9 +1,9 @@
 /**
  * PhpStorm-style fuzzy matcher.
  *
- * - Case-insensitive subsequence matching ("fas" -> FacilityAuthorizeService)
- * - CamelHump / word-start bonuses ("FAS", "facAuth", "fac_auth")
- * - Spaces and `*` in the pattern are wildcards ("fac serv")
+ * - Case-insensitive subsequence matching ("upc" -> UserProfileController)
+ * - CamelHump / word-start bonuses ("UPC", "userProf", "user_prof")
+ * - Spaces and `*` in the pattern are wildcards ("user prof")
  * - Consecutive runs score higher than scattered characters
  *
  * Scoring is a port of the fzy algorithm (O(n*m) DP), which is fast enough to
@@ -25,7 +25,7 @@ const MAX_TARGET = 512;
 /**
  * Normalise a user query into the pattern the matcher uses. Case is kept:
  * matching is case-insensitive, but an uppercase letter the user typed is a
- * CamelHump anchor ("FAS" prefers FileArchiveService over fastcgi).
+ * CamelHump anchor ("UPC" prefers UpdatePriceCache over upcoming).
  */
 export function normalizePattern(query: string): string {
   return query.replace(/[\s*]+/g, '');
@@ -79,12 +79,12 @@ export function hasMatch(pattern: string, targetLower: string): boolean {
 /**
  * Score `target` against a normalised `pattern`. Returns `undefined` when it
  * does not match. Higher is better. Exact and prefix matches get a boost so
- * "Admin" ranks Admin.php above AdminController.php.
+ * "Invoice" ranks Invoice.php above InvoiceController.php.
  *
- * Like PhpStorm, punctuation the user types is optional: `admin_controller`,
- * `facility-authorize`, `checkLily()` and `$partner` still match
- * AdminController, FacilityAuthorizeService, checkLilypondAuthChecks and
- * partnerPayment, ranked slightly below names that contain the punctuation.
+ * Like PhpStorm, punctuation the user types is optional: `invoice_controller`,
+ * `user-profile`, `checkPass()` and `$order` still match
+ * InvoiceController, UserProfileController, checkPasswordStrength and
+ * orderPayment, ranked slightly below names that contain the punctuation.
  */
 export function score(original: string, target: string): number | undefined {
   const strict = scoreStrict(original, target);
@@ -159,7 +159,7 @@ function scoreStrict(original: string, target: string): number | undefined {
   return raw;
 }
 
-/** Split a query like `Admin.php:42:7` into the pattern and an optional position. */
+/** Split a query like `Invoice.php:42:7` into the pattern and an optional position. */
 export function parseLineSuffix(query: string): { query: string; line?: number; column?: number } {
   const m = /^(.*?)(?::(\d+))(?::(\d+))?\s*$/.exec(query);
   if (!m || !m[1]) return { query };
@@ -172,7 +172,7 @@ export function parseLineSuffix(query: string): { query: string; line?: number; 
 
 /**
  * Score a file: the basename wins, falling back to the full relative path
- * (always used when the query contains a `/`, e.g. `traits/admin`).
+ * (always used when the query contains a `/`, e.g. `models/invoice`).
  */
 export function scoreFile(pattern: string, rawQuery: string, basename: string, relativePath: string): number | undefined {
   if (rawQuery.includes('/') || rawQuery.includes('\\')) {
@@ -190,8 +190,8 @@ const SELF_REFERENCES = /^(this|self|static|parent|super|cls)$/i;
 
 /**
  * Split `Container::member` style queries for class/symbol search.
- * Understands `Admin::check`, `Admin->check`, `$this->check`, `self::check`,
- * `User.find(`, `Admin#check`, `App\Admin::check` and `Admin.php` (Classes).
+ * Understands `Invoice::check`, `Invoice->check`, `$this->check`, `self::check`,
+ * `User.find(`, `Invoice#check`, `App\Invoice::check` and `Invoice.php` (Classes).
  * Whitespace, `*` and noise like `( ) $ @ ;` are ignored.
  */
 export function parseQualified(query: string, classes: boolean): { container?: string; member: string } {
@@ -203,10 +203,10 @@ export function parseQualified(query: string, classes: boolean): { container?: s
     .replace(/[()[\]{};,'"`@&!?=<>%$]+/g, '');
 
   if (classes) {
-    // `Admin::check` in the Classes tab means the class Admin.
+    // `Invoice::check` in the Classes tab means the class Invoice.
     q = q.split('::')[0];
     let parts = q.split(/[\\.]/).filter(Boolean);
-    // `Admin.php` means the class in Admin.php.
+    // `Invoice.php` means the class in Invoice.php.
     if (parts.length > 1 && SOURCE_EXTENSIONS.test(parts[parts.length - 1])) parts = parts.slice(0, -1);
     if (parts.length === 0) return { member: '' };
     const member = parts[parts.length - 1];

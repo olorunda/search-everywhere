@@ -341,8 +341,8 @@ export class SymbolIndex implements vscode.Disposable {
 
   /**
    * Find classes or other symbols. Supports qualified queries like
-   * `Admin::check`, `Admin.check`, `Admin->check`, `Admin#check` and
-   * namespaces `Services\Facility`.
+   * `Invoice::check`, `Invoice.check`, `Invoice->check`, `Invoice#check` and
+   * namespaces `Services\Billing`.
    */
   search(query: string, opts: { classes: boolean; includeNonProject: boolean; limit: number }): IndexHit[] {
     const q = parseQualified(query, opts.classes);

@@ -4,8 +4,8 @@ export type TabId = 'all' | 'classes' | 'files' | 'symbols' | 'actions' | 'text'
 
 export const TABS: { id: TabId; label: string; placeholder: string }[] = [
   { id: 'all', label: 'All', placeholder: 'Search everywhere — classes, files, symbols, actions (Tab to switch)' },
-  { id: 'classes', label: 'Classes', placeholder: 'Class, interface, trait or enum name (CamelHumps: FAS)' },
-  { id: 'files', label: 'Files', placeholder: 'File name or path (Admin.php:42, traits/admin)' },
+  { id: 'classes', label: 'Classes', placeholder: 'Class, interface, trait or enum name (CamelHumps: UPC)' },
+  { id: 'files', label: 'Files', placeholder: 'File name or path (Invoice.php:42, models/invoice)' },
   { id: 'symbols', label: 'Symbols', placeholder: 'Method, function, constant or property name' },
   { id: 'actions', label: 'Actions', placeholder: 'Action or command name' },
   { id: 'text', label: 'Text', placeholder: 'Text to find in files' },

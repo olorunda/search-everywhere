@@ -14,7 +14,7 @@ export async function run(): Promise<void> {
   while (index.isIndexing && Date.now() - t0 < 120_000) await sleep(200);
   console.log(`[it] indexed ${index.fileCount} files in ${Date.now() - t0}ms`);
 
-  const queries: [string, boolean][] = (process.env.SE_QUERIES ?? 'FAS:c,checkLily:s,Admin::allowed:s,NonPortVerify:c,User.getReal:s,partnerPayment:s')
+  const queries: [string, boolean][] = (process.env.SE_QUERIES ?? 'UPC:c,checkPass:s,Invoice::paid:s,EmailVerifier:c,User.getName:s,orderPayment:s')
     .split(',')
     .map((q) => {
       const i = q.lastIndexOf(':');

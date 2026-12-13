@@ -2,7 +2,7 @@
   "name": "search-everywhere",
   "displayName": "Search Everywhere (PhpStorm-style)",
   "description": "PhpStorm-style double-Shift Search Everywhere with its own code index: All / Classes / Files / Symbols / Actions / Text tabs, CamelHump matching and recent files.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "olorunda",
   "license": "MIT",
   "engines": {
@@ -155,7 +155,7 @@
         "searchEverywhere.maxResultsPerGroup": {
           "type": "number",
           "default": 6,
-          "description": "Results shown per group in the All tab before '\u2026 more'."
+          "description": "Results shown per group in the All tab before '… more'."
         },
         "searchEverywhere.maxResults": {
           "type": "number",
@@ -195,7 +195,7 @@
         "searchEverywhere.useLanguageServer": {
           "type": "boolean",
           "default": true,
-          "description": "Also merge in results from installed language servers (Intelephense, tsserver, gopls, \u2026). The built-in index works without them."
+          "description": "Also merge in results from installed language servers (Intelephense, tsserver, gopls, …). The built-in index works without them."
         }
       }
     }
